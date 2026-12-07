@@ -1,6 +1,6 @@
-const cacheName = 'ielts-538-saved-v1';
+const cacheName = 'ielts-study-saved-v1';
 const start = new URL(self.registration.scope);
-const offlinePage = new URL('ielts-538.html', start);
+const offlinePage = new URL('ielts-study.html', start);
 const offlineAssets = ['manifest.webmanifest', 'app-192.png', 'app-512.png']
   .map(path => new URL(path, start).href);
 
