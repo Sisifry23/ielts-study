@@ -501,6 +501,23 @@ dialog dd { margin: 2px 0 0; color: var(--muted); }
 }
 .section-icon svg { width: 22px; height: 22px; }
 .surface { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 5px 7px 4px 7px; padding: 19px; box-shadow: 2px 3px 0 var(--line); }
+.lookup-page { max-width: 800px; margin-inline: auto; }
+.lookup-form { display: grid; gap: 10px; }
+.lookup-field { display: flex; gap: 8px; }
+.lookup-field .search { width: auto; flex: 1; min-width: 0; height: 44px; }
+.lookup-field input { font-size: 16px; }
+.lookup-field .button { min-width: 68px; }
+.lookup-scopes { width: fit-content; }
+.lookup-count { margin: 14px 1px 9px; color: var(--muted); font-size: 13px; }
+.lookup-results { display: grid; gap: 12px; }
+.lookup-result > .section-label { width: fit-content; }
+.lookup-result .answer-vocabulary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lookup-result .answer-term { background: var(--tint); }
+.lookup-result .answer-term strong { font-size: 17px; }
+.lookup-alternate { color: var(--muted); font-size: 13px; }
+.lookup-alternate strong { margin-inline-start: 5px; color: var(--ink); }
+.lookup-result summary { width: fit-content; margin-top: 10px; color: var(--brand-dark); font-size: 13px; font-weight: 690; cursor: pointer; }
+.lookup-result details .case { margin-top: 8px; }
 .practice-layout, .calendar-layout { display: grid; grid-template-columns: minmax(224px, 270px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .practice-config h2, .calendar-summary h2, .calendar-controls h2 { font-size: 16px; }
 .practice-settings { display: grid; gap: 12px; margin-top: 12px; }
@@ -598,6 +615,7 @@ dialog dd { margin: 2px 0 0; color: var(--muted); }
 @media (max-width: 700px) {
   .page-nav { gap: 15px; }
   .page-nav a { padding-inline: 2px; }
+  .lookup-form, .lookup-result { padding: 12px; }
   .practice-layout, .calendar-layout { grid-template-columns: 1fr; gap: 9px; }
   .practice-config, .practice-stage, .calendar-surface, .calendar-summary { padding: 12px; }
   .practice-settings { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, .8fr); gap: 5px; margin-top: 6px; }
@@ -617,11 +635,16 @@ dialog dd { margin: 2px 0 0; color: var(--muted); }
   .calendar-stats div { min-width: 27%; gap: 4px; }
   .calendar-stats strong { min-width: 0; font-size: 18px; }
 }
+@media (max-width: 420px) {
+  .page-nav { justify-content: space-between; flex-wrap: wrap; gap: 0 2px; }
+  .page-nav a { gap: 4px; font-size: 12px; }
+  .page-nav svg { display: none; }
+}
 @media (max-width: 365px) {
   .hero h1 { font-size: 22px; }
-  .page-nav { gap: 9px; }
-  .page-nav a { gap: 4px; font-size: 12px; }
-  .page-nav svg { width: 13px; height: 13px; }
+  .lookup-result .answer-term { padding-inline: 7px; }
+  .lookup-result .pronunciation { flex-wrap: wrap; }
+  .lookup-result .pronounce { padding-inline: 4px; }
 }
 
 /* Category help and appearance controls */
@@ -794,6 +817,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
     <nav class="wrap page-nav" aria-label="学习导航">
       <a href="#cards" data-route="cards" data-icon="layers">词卡</a>
+      <a href="#search" data-route="search" data-icon="search">查词</a>
       <a href="#practice" data-route="practice" data-icon="practice">练习</a>
       <a href="#mistakes" data-route="mistakes" data-icon="notebook">错题本 <small id="nav-mistake-count" hidden></small></a>
       <a href="#calendar" data-route="calendar" data-icon="calendar">打卡日历</a>
@@ -888,6 +912,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
 
     </div>
+
+    <section id="view-search" class="subpage lookup-page" data-view="search" aria-labelledby="lookup-heading" hidden>
+      <div class="section-heading">
+        <span class="section-icon" data-icon="search" aria-hidden="true"></span>
+        <div><h1 id="lookup-heading">查同义替换</h1><p>输入原词、替换表达或中文释义。</p></div>
+      </div>
+      <form class="surface lookup-form" id="lookup-form" role="search" aria-label="查同义替换">
+        <div class="lookup-field">
+          <label class="search" for="lookup-query">
+            <span data-icon="search" aria-hidden="true"></span>
+            <input type="search" id="lookup-query" placeholder="例如 reserve 或 book" aria-label="输入单词、词组或中文" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </label>
+          <button class="button primary" type="submit">搜索</button>
+        </div>
+        <div class="mode lookup-scopes" role="group" aria-label="搜索范围">
+          <button type="button" data-lookup-scope="all" aria-pressed="true">全部</button>
+          <button type="button" data-lookup-scope="listening" aria-pressed="false">听力</button>
+          <button type="button" data-lookup-scope="reading" aria-pressed="false">阅读</button>
+        </div>
+      </form>
+      <p id="lookup-count" class="lookup-count" role="status"></p>
+      <div id="lookup-results" class="lookup-results" role="region" aria-label="同义替换搜索结果"></div>
+    </section>
 
     <section id="view-practice" class="subpage" data-view="practice" aria-labelledby="practice-heading" hidden>
       <div class="section-heading">
@@ -1077,6 +1124,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const filterButtons = [...document.querySelectorAll('[data-filter]')];
 const modeButtons = [...document.querySelectorAll('[data-mode]')];
 const storageKey = 'ielts-538-study-v1';
+const sharedViews = new Set(['calendar', 'search']);
 
 function readHistory() {
   try {
@@ -1555,7 +1603,7 @@ const categoryLabels = [...document.querySelectorAll('[data-category-label]')].m
 const categoryOptions = [...document.querySelectorAll('[data-category-option]')].map(option => [option, option.value]);
 
 function routeFor(viewName, targetSubject = subject) {
-  if (targetSubject === 'reading' || viewName === 'calendar') return viewName;
+  if (targetSubject === 'reading' || sharedViews.has(viewName)) return viewName;
   return viewName === 'cards' ? 'listening' : 'listening-' + viewName;
 }
 
@@ -1596,7 +1644,6 @@ function renderSubject() {
   byId('practice-heading').textContent = (listening ? '听力' : '阅读') + '同义替换练习';
   byId('practice-description').textContent = listening ? '先听英音或美音，再根据题干作答。' : '对照阅读原文和题干，找出对应的意思。';
   byId('categories-intro').textContent = listening ? '听力考点按使用主题分类，方便分组练习。' : '阅读前三组沿用原词表的考点优先级，补充词汇单列。';
-  byId('source-note').textContent = listening ? '词条来源 · 179考点词听力替换词' : '词条来源 · 雅思同义替换538';
   renderFeed();
   updateProgress();
 }
@@ -1605,6 +1652,89 @@ document.addEventListener('click', event => {
   const button = event.target.closest('[data-sound]');
   if (button) say(button);
 });
+
+  const lookupForm = byId('lookup-form');
+const lookupInput = byId('lookup-query');
+const lookupResults = byId('lookup-results');
+const lookupScopes = [...lookupForm.querySelectorAll('[data-lookup-scope]')];
+let lookupScope = 'all';
+
+function normalizeLookup(text) {
+  return text.normalize('NFKC').toLowerCase().replace(/[‘’]/g, "'")
+    .replace(/[-‐‑–]/g, ' ').trim().replace(/^[.,!?;:“”"'。！？、]+|[.,!?;:“”"'。！？、]+$/g, '')
+    .trim().replace(/\s+/g, ' ');
+}
+
+const lookupIndex = entries.map(card => {
+  const [original, rewrite] = sentenceParts(card);
+  const words = [card.word, card.variant].filter(Boolean).map(normalizeLookup);
+  const forms = [card.equivalent, original[1], rewrite[1]].map(normalizeLookup);
+  const meanings = [card.meaning, card.answerMeaning].map(normalizeLookup);
+  return {card, words, forms, meanings};
+});
+
+function lookupRank(entry, query) {
+  if (entry.words.includes(query)) return 0;
+  if (entry.forms.includes(query)) return 1;
+  const terms = [...entry.words, ...entry.forms];
+  if (terms.some(term => ` ${term} `.includes(` ${query} `))) return 2;
+  if (terms.some(term => term.startsWith(query))) return 3;
+  if (terms.some(term => term.includes(query))) return 4;
+  if (entry.meanings.some(meaning => meaning.includes(query))) return 5;
+  return Infinity;
+}
+
+function lookupResult(card) {
+  const listening = card.subject === 'listening';
+  const [original, rewrite] = sentenceParts(card);
+  const alternate = card.question && card.equivalent !== '指代还原' && normalizeLookup(card.equivalent) !== normalizeLookup(rewrite[1]);
+  return `<article class="surface lookup-result" aria-label="${escapeHtml(card.word)}">
+    <span class="section-label">${listening ? '听力' : '阅读'} · ${sections[card.group].label}</span>
+    ${vocabularyReview(card)}
+    ${alternate ? `<p class="lookup-alternate">词条替换 <strong lang="en">${escapeHtml(card.equivalent)}</strong></p>` : ''}
+    <details>
+      <summary>查看例句</summary>
+      ${listening ? transcriptAudio(card) : ''}
+      <dl class="case">
+        ${caseRow(listening ? '听力原句' : '原文', ...original.map(escapeHtml))}
+        ${caseRow('题干', ...rewrite.map(escapeHtml))}
+        <div class="case-row translation"><dt>中文</dt><dd>${escapeHtml(card.translation)}</dd></div>
+      </dl>
+      ${card.note ? `<p class="answer-note">${escapeHtml(card.note)}</p>` : ''}
+    </details>
+  </article>`;
+}
+
+function renderLookup() {
+  const query = normalizeLookup(lookupInput.value);
+  const matches = [];
+  if (query) {
+    for (const entry of lookupIndex) {
+      if (lookupScope !== 'all' && entry.card.subject !== lookupScope) continue;
+      const rank = lookupRank(entry, query);
+      if (Number.isFinite(rank)) matches.push({card: entry.card, rank});
+    }
+  }
+  matches.sort((first, second) => first.rank - second.rank);
+  stopAudio();
+  lookupResults.innerHTML = matches.map(({card}) => lookupResult(card)).join('');
+  const count = lookupScope === 'all' ? entries.length : subjectCounts[lookupScope];
+  const message = matches.length ? `找到 ${matches.length} 个词条` : '没有找到匹配的词条，试试缩短关键词。';
+  byId('lookup-count').textContent = query ? message : `可查 ${count} 张词卡`;
+}
+
+lookupForm.addEventListener('submit', event => {
+  event.preventDefault();
+  renderLookup();
+});
+lookupInput.addEventListener('input', event => {
+  if (!event.isComposing) renderLookup();
+});
+lookupScopes.forEach(button => button.addEventListener('click', () => {
+  lookupScope = button.dataset.lookupScope;
+  lookupScopes.forEach(scope => scope.setAttribute('aria-pressed', String(scope === button)));
+  renderLookup();
+}));
 
   const practiceConfig = byId('practice-config');
 const practiceMode = byId('practice-mode');
@@ -2002,9 +2132,9 @@ function renderCalendar() {
 
 function openView() {
   const route = location.hash.slice(1);
-  const nextSubject = route === 'calendar' ? subject : route.startsWith('listening') ? 'listening' : 'reading';
   const page = route.replace(/^listening-/, '');
-  const nextView = ['practice', 'mistakes', 'calendar'].includes(page) ? page : 'cards';
+  const nextSubject = sharedViews.has(page) ? subject : route.startsWith('listening') ? 'listening' : 'reading';
+  const nextView = sharedViews.has(page) || ['practice', 'mistakes'].includes(page) ? page : 'cards';
   const switched = nextSubject !== subject;
   if (nextView !== view || switched) rememberPosition();
   view = nextView;
@@ -2025,13 +2155,19 @@ function openView() {
     if (element.dataset.route === view) element.setAttribute('aria-current', 'page');
     else element.removeAttribute('aria-current');
   });
-  document.querySelectorAll('.subject-nav a').forEach(link => {
-    link.hash = routeFor(view === 'calendar' ? 'cards' : view, link.dataset.subject);
+  const subjectNav = document.querySelector('.subject-nav');
+  subjectNav.hidden = view === 'search';
+  subjectNav.querySelectorAll('a').forEach(link => {
+    link.hash = routeFor(sharedViews.has(view) ? 'cards' : view, link.dataset.subject);
     if (link.dataset.subject === subject) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
   });
   document.querySelector('.hero-practice').hash = routeFor('practice');
   document.querySelector('.brand').hash = routeFor('cards');
+  const readingSource = '雅思同义替换538';
+  const listeningSource = '179考点词听力替换词';
+  const source = view === 'search' ? `${readingSource} / ${listeningSource}` : subject === 'listening' ? listeningSource : readingSource;
+  byId('source-note').textContent = '词条来源 · ' + source;
   trackVisibleCard();
   if (view === 'practice') {
     updateConfig();
@@ -2042,6 +2178,7 @@ function openView() {
     }
   } else if (view === 'mistakes') renderMistakes();
   else if (view === 'calendar') renderCalendar();
+  else if (view === 'search') renderLookup();
   updatePaging();
   window.scrollTo({top: 0, behavior: 'instant'});
   trackVisibleCard();
